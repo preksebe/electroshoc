@@ -1,0 +1,114 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useShop } from '@/components/ShopProvider';
+import { fmt } from '@/lib/catalog';
+
+function AuthForm() {
+  const [mode, setMode] = useState('login');
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async e => {
+    e.preventDefault();
+    setErr(''); setMsg(''); setBusy(true);
+    if (mode === 'login') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+      if (error) setErr(error.message === 'Invalid login credentials' ? 'Email sau parolă greșită.' : error.message);
+    } else if (mode === 'register') {
+      if (pass.length < 8) { setErr('Parola trebuie să aibă cel puțin 8 caractere.'); setBusy(false); return; }
+      const { data, error } = await supabase.auth.signUp({ email, password: pass, options: { emailRedirectTo: location.origin + '/cont' } });
+      if (error) setErr(error.message);
+      else if (!data.session) setMsg('Ți-am trimis un email de confirmare. Deschide linkul din el, apoi intră în cont.');
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/cont?parola=noua' });
+      if (error) setErr(error.message); else setMsg('Dacă adresa are cont, primești un email cu linkul de schimbare a parolei.');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <form className="auth" onSubmit={submit}>
+      <div className="seg" role="radiogroup" aria-label="Alege">
+        {[['login', 'Intră în cont'], ['register', 'Cont nou'], ['reset', 'Am uitat parola']].map(([id, l]) => (
+          <label key={id} className="seg-opt"><input type="radio" name="mode" checked={mode === id} onChange={() => { setMode(id); setErr(''); setMsg(''); }} />{l}</label>
+        ))}
+      </div>
+      <div className="field"><label htmlFor="em">Email</label><input id="em" className="input" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+      {mode !== 'reset' && (
+        <div className="field"><label htmlFor="pw">Parolă</label><input id="pw" className="input" type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={pass} onChange={e => setPass(e.target.value)} /></div>
+      )}
+      {err && <div className="err" role="alert">{err}</div>}
+      {msg && <div className="ok" role="status">{msg}</div>}
+      <button className="btn btn-primary between" disabled={busy}>
+        {mode === 'login' ? 'Intră în cont' : mode === 'register' ? 'Creează contul' : 'Trimite linkul'} <span>→</span>
+      </button>
+    </form>
+  );
+}
+
+function NewPassword() {
+  const [pass, setPass] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const save = async e => {
+    e.preventDefault(); setErr(''); setMsg('');
+    if (pass.length < 8) { setErr('Parola trebuie să aibă cel puțin 8 caractere.'); return; }
+    const { error } = await supabase.auth.updateUser({ password: pass });
+    if (error) setErr(error.message); else { setMsg('Parola a fost schimbată.'); setPass(''); }
+  };
+  return (
+    <form className="auth" onSubmit={save}>
+      <h4 className="m0">Schimbă parola</h4>
+      <div className="field"><label htmlFor="np">Parolă nouă</label><input id="np" className="input" type="password" autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)} /></div>
+      {err && <div className="err" role="alert">{err}</div>}
+      {msg && <div className="ok" role="status">{msg}</div>}
+      <button className="btn btn-secondary">Salvează parola</button>
+    </form>
+  );
+}
+
+export default function Account() {
+  const { user, isAdmin, authReady } = useShop();
+  const [orders, setOrders] = useState(null);
+  useEffect(() => {
+    if (!user) { setOrders(null); return; }
+    supabase.from('es_orders').select('no,created_at,total,status').eq('user_id', user.id).order('created_at', { ascending: false })
+      .then(({ data }) => setOrders(data || []));
+  }, [user]);
+
+  if (!authReady) return <p className="muted pt8">Se încarcă…</p>;
+  if (!user) return (
+    <section className="pt6 narrow-page">
+      <h1>Contul tău</h1>
+      <AuthForm />
+    </section>
+  );
+  return (
+    <section className="pt6 narrow-page">
+      <h1>Contul tău</h1>
+      <p className="muted">Ești conectat ca {user.email}.</p>
+      <div className="row gap2 wrap-row mb4">
+        {isAdmin && <Link className="btn btn-primary" href="/admin">Panou de admin →</Link>}
+        <button className="btn btn-secondary" onClick={() => supabase.auth.signOut()}>Ieși din cont</button>
+      </div>
+      <h3>Comenzile mele</h3>
+      {orders === null ? <p className="muted">Se încarcă…</p> : !orders.length ? <p className="muted">Nu ai comenzi încă.</p> : (
+        <div className="specs">
+          {orders.map(o => (
+            <div key={o.no} className="spec-row three">
+              <span className="strong">{o.no}</span>
+              <span className="muted">{new Date(o.created_at).toLocaleDateString('ro-RO')}</span>
+              <span>{fmt(o.total)} · {o.status}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="pt6"><NewPassword /></div>
+    </section>
+  );
+}

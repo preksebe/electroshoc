@@ -20,13 +20,18 @@ export default function ShopProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
   const t = useRef();
 
+  // Coșul și compararea sunt separate pe cont: fiecare cont (și vizitatorul neconectat) are listele lui.
+  const owner = authReady ? (user?.id || 'vizitator') : null;
+  const [loadedFor, setLoadedFor] = useState(null);
   useEffect(() => {
-    setCart(read('es-cart', []));
-    setCompare(read('es-compare', []));
+    if (!owner) return;
+    setCart(read('es-cart:' + owner, []));
+    setCompare(read('es-compare:' + owner, []));
+    setLoadedFor(owner);
     setLoaded(true);
-  }, []);
-  useEffect(() => { if (loaded) write('es-cart', cart); }, [cart, loaded]);
-  useEffect(() => { if (loaded) write('es-compare', compare); }, [compare, loaded]);
+  }, [owner]);
+  useEffect(() => { if (owner && loadedFor === owner) write('es-cart:' + owner, cart); }, [cart, owner, loadedFor]);
+  useEffect(() => { if (owner && loadedFor === owner) write('es-compare:' + owner, compare); }, [compare, owner, loadedFor]);
 
   useEffect(() => {
     const check = async session => {

@@ -200,7 +200,14 @@ function Edit({ product, onDone, flash }) {
     };
     const { error } = product ? await supabase.from('es_products').update(row).eq('id', product.id) : await supabase.from('es_products').insert(row);
     if (error) { setErr(error.message); return; }
-    flash('Produs salvat'); onDone(true);
+    // Dacă prețul a scăzut, baza de date a creat notificările; acum le trimitem și pe email.
+    if (product && row.price < product.price) {
+      const { data: s } = await supabase.auth.getSession();
+      const r = await fetch('/api/notificari/trimite', { method: 'POST', headers: { Authorization: 'Bearer ' + s.session?.access_token } })
+        .then(x => x.json()).catch(() => null);
+      flash(r?.sent ? 'Produs salvat. Am anunțat pe email ' + r.sent + ' clienți.' : r?.pending ? 'Produs salvat. Clienții au fost anunțați pe site (emailul nu e configurat încă).' : 'Produs salvat');
+    } else flash('Produs salvat');
+    onDone(true);
   };
   const del = async () => {
     const { error } = await supabase.from('es_products').delete().eq('id', product.id);

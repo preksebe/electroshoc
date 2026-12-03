@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useShop } from '@/components/ShopProvider';
-import { fmt } from '@/lib/catalog';
+import { fmt, PRODUCT_COLS } from '@/lib/catalog';
+import ProductCard from '@/components/ProductCard';
 
 function AuthForm() {
   const [mode, setMode] = useState('login');
@@ -72,6 +73,55 @@ function NewPassword() {
   );
 }
 
+function Notes() {
+  const { user, unread, refreshNotes } = useShop();
+  const [notes, setNotes] = useState(null);
+  const load = () => supabase.from('es_notifications').select('id,product_id,product_name,old_price,new_price,created_at,read_at')
+    .order('created_at', { ascending: false }).limit(30).then(({ data }) => setNotes(data || []));
+  useEffect(() => { if (user) load(); }, [user, unread]);
+  const readAll = async () => {
+    await supabase.from('es_notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+    refreshNotes(); load();
+  };
+  return (
+    <div className="pt6" id="notificari">
+      <div className="row between baseline gap3 wrap-row">
+        <h3 className="m0">Notificări</h3>
+        {unread > 0 && <button className="btn btn-ghost" onClick={readAll}>Marchează toate ca văzute</button>}
+      </div>
+      {notes === null ? <p className="muted">Se încarcă…</p> : !notes.length ? <p className="muted">Nicio notificare. Când scade prețul unui produs de la favorite, te anunțăm aici și pe email.</p> : (
+        <div className="specs mt3">
+          {notes.map(n => (
+            <div key={n.id} className="spec-row three" style={{ fontWeight: n.read_at ? 400 : 600 }}>
+              <span>{n.read_at ? '' : '● '}Reducere: {n.product_id ? <Link href={'/produs/' + n.product_id}>{n.product_name}</Link> : n.product_name}</span>
+              <span>{fmt(n.new_price)} <s className="muted">{fmt(n.old_price)}</s></span>
+              <span className="muted">{new Date(n.created_at).toLocaleDateString('ro-RO')}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Favorites() {
+  const { favs } = useShop();
+  const [prods, setProds] = useState(null);
+  const key = favs.slice().sort().join(',');
+  useEffect(() => {
+    if (!key) { setProds([]); return; }
+    supabase.from('es_products').select(PRODUCT_COLS).in('id', key.split(',').map(Number)).then(({ data }) => setProds(data || []));
+  }, [key]);
+  return (
+    <div className="pt6" id="favorite">
+      <h3>Favorite</h3>
+      {prods === null ? <p className="muted">Se încarcă…</p> : !prods.length
+        ? <p className="muted">Nu ai produse la favorite. Apasă inima de pe un produs ca să-l salvezi aici.</p>
+        : <div className="grid-cards">{prods.map(p => <ProductCard key={p.id} p={p} />)}</div>}
+    </div>
+  );
+}
+
 export default function Account() {
   const { user, isAdmin, authReady } = useShop();
   const [orders, setOrders] = useState(null);
@@ -112,6 +162,8 @@ export default function Account() {
           ))}
         </div>
       )}
+      <Notes />
+      <Favorites />
       <div className="pt6"><NewPassword /></div>
     </section>
   );

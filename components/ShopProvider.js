@@ -48,6 +48,22 @@ export default function ShopProvider({ children }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Favorite și notificări de reducere: doar pentru clienții conectați (se țin în baza de date).
+  const [favs, setFavs] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const refreshNotes = useCallback(async () => {
+    if (!user) { setUnread(0); return; }
+    const { count } = await supabase.from('es_notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+    setUnread(count || 0);
+  }, [user]);
+  useEffect(() => {
+    if (!user) { setFavs([]); setUnread(0); return; }
+    supabase.from('es_favorites').select('product_id').then(({ data }) => setFavs((data || []).map(r => r.product_id)));
+    refreshNotes();
+    const t2 = setInterval(refreshNotes, 60000);
+    return () => clearInterval(t2);
+  }, [user, refreshNotes]);
+
   const flash = useCallback(msg => {
     clearTimeout(t.current);
     setToast(msg);
@@ -71,7 +87,19 @@ export default function ShopProvider({ children }) {
     });
   }, [flash]);
 
+  const toggleFav = useCallback(async p => {
+    if (!user) { flash('Intră în cont ca să salvezi produse la favorite'); return; }
+    const on = favs.includes(p.id);
+    setFavs(f => (on ? f.filter(x => x !== p.id) : [...f, p.id]));
+    const { error } = on
+      ? await supabase.from('es_favorites').delete().eq('user_id', user.id).eq('product_id', p.id)
+      : await supabase.from('es_favorites').insert({ user_id: user.id, product_id: p.id });
+    if (error) { setFavs(f => (on ? [...f, p.id] : f.filter(x => x !== p.id))); flash('Nu am putut salva favoritul'); return; }
+    flash(on ? 'Scos de la favorite' : 'Adăugat la favorite. Te anunțăm dacă îi scade prețul.');
+  }, [user, favs, flash]);
+
   const value = {
+    favs, toggleFav, unread, refreshNotes,
     cart, setCart, compare, setCompare, addToCart, toggleCompare, toast, flash,
     cartCount: cart.reduce((a, l) => a + l.qty, 0), user, isAdmin, authReady, loaded
   };

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useShop } from './ShopProvider';
 import { catLabel, discount, fmt, stockLabel } from '@/lib/catalog';
 import ProductImage from './ProductImage';
+import FavButton from './FavButton';
 
 export default function ProductCard({ p }) {
   const { addToCart, toggleCompare, compare } = useShop();
@@ -10,6 +11,7 @@ export default function ProductCard({ p }) {
   const href = '/produs/' + p.id;
   return (
     <div className="pcard">
+      <FavButton p={p} className="pcard-fav" />
       <Link href={href} className="pcard-img" aria-label={p.name}>
         <ProductImage p={p} />
         <span className="pcard-cat">{catLabel(p.cat)}</span>

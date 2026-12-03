@@ -255,3 +255,18 @@ legend { padding: 0; margin-bottom: var(--space-1); }
   .adm-main { padding: var(--space-4); }
   .g-img { grid-template-columns: 1fr; }
 }
+
+/* favorite, notificări */
+.pcard { position: relative; }
+.fav { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--color-divider); background: var(--color-bg); color: var(--color-text); cursor: pointer; }
+.fav:hover { color: var(--color-accent); border-color: var(--color-accent); }
+.fav.on { color: var(--color-accent); }
+.pcard-fav { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 2; border-color: transparent; background: color-mix(in srgb, var(--color-bg) 85%, transparent); }
+.fav-box { width: 44px; height: auto; min-height: 40px; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; background: var(--color-accent); color: var(--color-bg); font-size: 11px; font-weight: 800; }
+.salebar { background: var(--color-accent); color: var(--color-bg); font-size: 14px; }
+.salebar-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); }
+.salebar s { opacity: 0.8; }
+.salebar-btn { background: var(--color-bg); color: var(--color-text); padding: 6px 10px; }
+.salebar-btn:hover { background: var(--color-neutral-200); color: var(--color-text); }
+.salebar-x { color: var(--color-bg); padding: 6px 10px; border-color: color-mix(in srgb, var(--color-bg) 60%, transparent); }

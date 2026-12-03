@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useShop } from '@/components/ShopProvider';
 import ProductCard from '@/components/ProductCard';
 import ProductImage from '@/components/ProductImage';
+import FavButton from '@/components/FavButton';
 import { PRODUCT_COLS, SPEC_KEYS, W_LABELS, catLabel, discount, fmt, stockLabel, wPrice } from '@/lib/catalog';
 
 export default function ProductPage() {
@@ -77,6 +78,7 @@ export default function ProductPage() {
               Adaugă în coș <span>{fmt((p.price + wPrice(p.price, w)) * qty)}</span>
             </button>
             <button className="btn btn-secondary" onClick={() => toggleCompare(p.id)}>{inCmp ? '✓ În comparare' : '+ Compară'}</button>
+            <FavButton p={p} className="fav-box" />
           </div>
           <span className="muted small">Plată ramburs sau transfer bancar · Livrare la adresă sau ridicare personală</span>
         </div>

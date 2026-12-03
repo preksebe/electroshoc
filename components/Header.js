@@ -36,7 +36,7 @@ function Search() {
 }
 
 export default function Header() {
-  const { cartCount, compare, user, isAdmin } = useShop();
+  const { cartCount, compare, user, isAdmin, unread, favs } = useShop();
   return (
     <header className="hdr">
       <div className="wrap hdr-in">
@@ -44,7 +44,12 @@ export default function Header() {
         <Suspense fallback={<nav className="hnav" />}><Nav /></Suspense>
         <Suspense fallback={<div className="hsearch" />}><Search /></Suspense>
         <div className="hbtns">
-          <Link className="btn btn-ghost" href={isAdmin ? '/admin' : '/cont'}>{isAdmin ? 'Admin' : user ? 'Contul meu' : 'Intră în cont'}</Link>
+          {isAdmin && <Link className="btn btn-ghost" href="/admin">Admin</Link>}
+          <Link className="btn btn-ghost" href="/cont">
+            {user ? 'Contul meu' : 'Intră în cont'}
+            {unread > 0 && <span className="badge" aria-label={unread + ' notificări noi'}>{unread}</span>}
+          </Link>
+          {user && <Link className="btn btn-secondary" href="/cont#favorite" aria-label={'Favorite: ' + favs.length}>♥ {favs.length}</Link>}
           <Link className="btn btn-secondary" href="/comparare">Comparare {compare.length}</Link>
           <Link className="btn btn-primary" href="/cos">Coș · {cartCount}</Link>
         </div>

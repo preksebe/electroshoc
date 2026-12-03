@@ -11,6 +11,35 @@ export function Toast({ top = 20 }) {
   return <div className="toast" role="status" style={{ top }}>{toast}</div>;
 }
 
+// Bara de sus care anunță reducerile la produsele favorite (pe tot site-ul).
+export function SaleBar() {
+  const { user, unread, refreshNotes } = useShop();
+  const path = usePathname();
+  const [n, setN] = useState(null);
+  useEffect(() => {
+    if (!user || !unread) { setN(null); return; }
+    supabase.from('es_notifications').select('id,product_id,product_name,old_price,new_price').is('read_at', null)
+      .order('created_at', { ascending: false }).limit(1).then(({ data }) => setN(data?.[0] || null));
+  }, [user, unread]);
+  if (!n || path === '/cont') return null;
+  const seen = async () => {
+    await supabase.from('es_notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+    refreshNotes();
+  };
+  const fmtLei = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' lei';
+  return (
+    <div className="salebar" role="status">
+      <div className="wrap salebar-in">
+        <span><strong>Reducere la un produs favorit:</strong> {n.product_name} costă acum {fmtLei(n.new_price)} <s>{fmtLei(n.old_price)}</s>{unread > 1 ? ' · încă ' + (unread - 1) + ' notificări' : ''}</span>
+        <span className="row gap2">
+          {n.product_id && <Link className="btn salebar-btn" href={'/produs/' + n.product_id} onClick={seen}>Vezi produsul</Link>}
+          <button className="btn salebar-x" onClick={seen}>Am văzut</button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function CompareTray() {
   const { compare, setCompare } = useShop();
   const path = usePathname();

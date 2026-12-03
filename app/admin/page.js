@@ -334,7 +334,7 @@ function Orders({ orders, reload, flash }) {
               </ul>
               <span className="r strong">{fmt(o.total)}</span>
               <span>{o.payment === 'ramburs' ? 'Ramburs' : 'Transfer'}</span>
-              <span>{o.delivery === 'ridicare' ? 'Ridicare' : 'Curier'}</span>
+              <div className="col gap-xxs"><span>{o.delivery === 'ridicare' ? 'Ridicare' : 'Curier'}</span>{o.awb && <span className="muted xsmall">{o.awb}</span>}</div>
               <select className="input status-sel" aria-label={'Status ' + o.no} value={o.status} onChange={e => setStatus(o, e.target.value)} style={{ color: ST_COLOR[o.status] || 'var(--color-text)' }}>
                 {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -348,6 +348,11 @@ function Orders({ orders, reload, flash }) {
                   <span>Email: <a href={'mailto:' + o.email}>{o.email}</a></span>
                   <span>{o.delivery === 'adresa' ? 'Adresă: ' + [o.address, o.city, o.county, o.zip].filter(Boolean).join(', ') : 'Ridicare personală'}</span>
                   <span>Plată: {o.payment === 'ramburs' ? 'Ramburs' : 'Transfer bancar'} · plasată {new Date(o.created_at).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <h6 className="m0 mt3">Documente (test)</h6>
+                  {o.invoice_no
+                    ? <span>Factura <a className="strong" href={'/api/factura/' + encodeURIComponent(o.no) + '?k=' + o.view_token} target="_blank" rel="noopener">{o.invoice_no} (PDF)</a> · {o.email_sent_at ? 'trimisă pe email' : 'netrimisă pe email'}</span>
+                    : <span className="muted">Fără factură (comandă dinainte de facturare)</span>}
+                  <span>{o.awb ? 'AWB ' + o.awb + ' · ' + (o.courier || '') : o.delivery === 'ridicare' ? 'Fără AWB: ridicare personală' : 'Fără AWB'}</span>
                 </div>
                 <div className="od-col">
                   <h6 className="m0">Produse</h6>

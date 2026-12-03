@@ -203,7 +203,7 @@ legend { padding: 0; margin-bottom: var(--space-1); }
 .g-top { grid-template-columns: 28px minmax(0, 1fr) 60px 110px; }
 .g-conv { grid-template-columns: minmax(0, 1.6fr) 100px 90px 90px minmax(0, 1fr); }
 .g-prod { grid-template-columns: 48px minmax(0, 2fr) 110px 100px 70px 90px 80px 110px; }
-.g-ord { grid-template-columns: 100px 70px minmax(0, 1.2fr) minmax(0, 1.6fr) 100px 80px 80px 150px; }
+.g-ord { grid-template-columns: 100px 70px minmax(0, 1.2fr) minmax(0, 1.6fr) 100px 80px 130px 150px; }
 .g-stock { grid-template-columns: minmax(0, 2fr) 110px 70px 60px 120px 220px; }
 .meter { height: 4px; background: var(--color-neutral-300); } .meter > div { height: 100%; background: var(--color-text); }
 .mbar { height: 5px; } .mbar.n { background: var(--color-neutral-500); } .mbar.a { background: var(--color-accent); }

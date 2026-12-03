@@ -77,7 +77,7 @@ export default function Account() {
   const [orders, setOrders] = useState(null);
   useEffect(() => {
     if (!user) { setOrders(null); return; }
-    supabase.from('es_orders').select('no,created_at,total,status').eq('user_id', user.id).order('created_at', { ascending: false })
+    supabase.from('es_orders').select('no,created_at,total,status,view_token,invoice_no,awb').eq('user_id', user.id).order('created_at', { ascending: false })
       .then(({ data }) => setOrders(data || []));
   }, [user]);
 
@@ -103,7 +103,11 @@ export default function Account() {
             <div key={o.no} className="spec-row three">
               <span className="strong">{o.no}</span>
               <span className="muted">{new Date(o.created_at).toLocaleDateString('ro-RO')}</span>
-              <span>{fmt(o.total)} · {o.status}</span>
+              <span className="col gap-xxs">
+                <span>{fmt(o.total)} · {o.status}</span>
+                {o.awb && <span className="muted xsmall">AWB {o.awb}</span>}
+                {o.invoice_no && <a className="xsmall strong" href={'/api/factura/' + encodeURIComponent(o.no) + '?k=' + o.view_token} target="_blank" rel="noopener">Factura {o.invoice_no} (PDF)</a>}
+              </span>
             </div>
           ))}
         </div>

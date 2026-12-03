@@ -186,6 +186,7 @@ function Edit({ product, onDone, flash }) {
   const blank = { name: '', brand: '', model: '', cat: 'tv', price: '', old_price: '', stock: 0, threshold: 3, description: '', status: 'Ciornă', specs: {}, image_url: '', image_source: '' };
   const [d, setD] = useState(product ? { ...blank, ...product, old_price: product.old_price ?? '', image_url: product.image_url ?? '', image_source: product.image_source ?? '', model: product.model ?? '' } : blank);
   const [ask, setAsk] = useState(false);
+  const [pctOff, setPctOff] = useState('');
   const [err, setErr] = useState('');
   const set = (k, n) => e => setD(s => ({ ...s, [k]: n ? (e.target.value === '' ? '' : +e.target.value) : e.target.value }));
   const disc = d.old_price && d.price && +d.old_price > +d.price ? 'Reducere afișată în magazin: −' + Math.round((1 - d.price / d.old_price) * 100) + '%' : 'Lasă gol dacă produsul nu e la reducere.';
@@ -260,6 +261,18 @@ function Edit({ product, onDone, flash }) {
           {F('pr', 'Preț de vânzare (lei)', 'price', 'number', 1)}
           <div className="field"><label htmlFor="op">Preț vechi, pentru reducere (lei)</label><input id="op" className="input" type="number" placeholder="Fără reducere" value={d.old_price} onChange={set('old_price', 1)} /></div>
           <span className="muted small">{disc}</span>
+          <div className="field">
+            <label htmlFor="pc">Aplică reducere (%)</label>
+            <div className="row gap2">
+              <input id="pc" className="input" type="number" min="1" max="90" value={pctOff} onChange={e => setPctOff(e.target.value)} placeholder="ex. 10" />
+              <button className="btn btn-secondary" type="button" disabled={!(+pctOff > 0 && +pctOff < 100) || !(+(d.old_price || d.price) > 0)}
+                onClick={() => { const base = +(d.old_price || d.price); setD(s => ({ ...s, old_price: base, price: Math.round(base * (1 - pctOff / 100)) })); setPctOff(''); }}>Aplică</button>
+            </div>
+          </div>
+          {d.old_price !== '' && d.old_price != null && (
+            <button className="btn btn-ghost self-start" type="button" onClick={() => setD(s => ({ ...s, price: +s.old_price, old_price: '' }))}>Scoate reducerea</button>
+          )}
+          <span className="muted xsmall">Reducerea apare în magazin după ce apeși „Salvează”.</span>
           <div className="rule" />
           <h6 className="m0">Stoc</h6>
           <div className="g2">{F('sk', 'Bucăți în stoc', 'stock', 'number', 1)}{F('th', 'Prag stoc scăzut', 'threshold', 'number', 1)}</div>

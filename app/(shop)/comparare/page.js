@@ -15,7 +15,8 @@ export default function Compare() {
     if (!key) { setProds([]); return; }
     supabase.from('es_products').select(PRODUCT_COLS).in('id', key.split(',').map(Number)).then(({ data }) => setProds(data || []));
   }, [key, loaded]);
-  const cmp = compare.map(id => (prods || []).find(p => p.id === id)).filter(Boolean);
+  // Produsele comparate apar de la cel mai scump la cel mai ieftin.
+  const cmp = compare.map(id => (prods || []).find(p => p.id === id)).filter(Boolean).sort((a, b) => b.price - a.price);
   const keys = [...new Set(cmp.flatMap(p => SPEC_KEYS[p.cat] || []))];
   const cols = '180px repeat(' + Math.max(1, cmp.length) + ', minmax(220px,1fr))';
   const rows = [

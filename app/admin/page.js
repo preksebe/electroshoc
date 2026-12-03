@@ -321,10 +321,17 @@ function Orders({ orders, reload, flash }) {
         {rows.map(o => (
           <div key={o.id}>
             <div className="tbl-row g-ord">
-              <button className="linkish strong" onClick={() => setOpen(open === o.id ? null : o.id)} aria-expanded={open === o.id}>{o.no}</button>
+              <div className="col gap-xxs">
+                <span className="strong">{o.no}</span>
+                <button className="linkish acc xsmall strong" onClick={() => setOpen(open === o.id ? null : o.id)} aria-expanded={open === o.id}>{open === o.id ? 'Ascunde ▲' : 'Detalii ▼'}</button>
+              </div>
               <span className="muted">{new Date(o.created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</span>
               <div className="col min0"><span className="ell">{o.name}</span><span className="muted xsmall">{o.delivery === 'ridicare' ? 'Ridicare' : o.city}</span></div>
-              <span className="ell">{o.es_order_items.map(i => i.qty + '× ' + i.name).join(', ')}</span>
+              <ul className="order-items">
+                {o.es_order_items.map(i => (
+                  <li key={i.id}><span className="strong">{i.qty} ×</span> {i.name}{i.warranty ? <span className="muted xsmall"> · +{i.warranty} {i.warranty === 1 ? 'an' : 'ani'} garanție</span> : null}</li>
+                ))}
+              </ul>
               <span className="r strong">{fmt(o.total)}</span>
               <span>{o.payment === 'ramburs' ? 'Ramburs' : 'Transfer'}</span>
               <span>{o.delivery === 'ridicare' ? 'Ridicare' : 'Curier'}</span>
@@ -334,11 +341,25 @@ function Orders({ orders, reload, flash }) {
             </div>
             {open === o.id && (
               <div className="order-detail">
-                <span><strong>Telefon:</strong> {o.phone}</span>
-                <span><strong>Email:</strong> {o.email}</span>
-                {o.delivery === 'adresa' && <span><strong>Adresă:</strong> {[o.address, o.city, o.county, o.zip].filter(Boolean).join(', ')}</span>}
-                <span><strong>Subtotal:</strong> {fmt(o.subtotal)} · <strong>Livrare:</strong> {o.shipping ? fmt(o.shipping) : 'Gratuit'}</span>
-                {o.es_order_items.map(i => <span key={i.id}>{i.qty} × {i.name} · {fmt(i.unit_price)}{i.warranty ? ' + garanție ' + fmt(i.warranty_price) : ''}</span>)}
+                <div className="od-col">
+                  <h6 className="m0">Client</h6>
+                  <span className="strong">{o.name}</span>
+                  <span>Telefon: <a href={'tel:' + o.phone}>{o.phone}</a></span>
+                  <span>Email: <a href={'mailto:' + o.email}>{o.email}</a></span>
+                  <span>{o.delivery === 'adresa' ? 'Adresă: ' + [o.address, o.city, o.county, o.zip].filter(Boolean).join(', ') : 'Ridicare personală'}</span>
+                  <span>Plată: {o.payment === 'ramburs' ? 'Ramburs' : 'Transfer bancar'} · plasată {new Date(o.created_at).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                </div>
+                <div className="od-col">
+                  <h6 className="m0">Produse</h6>
+                  {o.es_order_items.map(i => (
+                    <div key={i.id} className="od-line">
+                      <span>{i.qty} × {i.name}{i.warranty ? ' (+' + i.warranty + (i.warranty === 1 ? ' an' : ' ani') + ' garanție, ' + fmt(i.warranty_price) + '/buc)' : ''}</span>
+                      <span className="strong nowrap">{fmt((i.unit_price + i.warranty_price) * i.qty)}</span>
+                    </div>
+                  ))}
+                  <div className="od-line"><span>Livrare</span><span className="nowrap">{o.shipping ? fmt(o.shipping) : 'Gratuit'}</span></div>
+                  <div className="od-line total"><span>Total</span><span className="nowrap">{fmt(o.total)}</span></div>
+                </div>
               </div>
             )}
           </div>
